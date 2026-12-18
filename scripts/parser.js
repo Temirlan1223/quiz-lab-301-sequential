@@ -1,6 +1,6 @@
 /**
- * Parser for the three original blocks in the supplied question bank.
- * Keeps the source wording and the marked correct answer unchanged.
+ * Parser for all original questions. It preserves the exact source order
+ * across question1, question2 and question3, then creates batches of 25.
  */
 export class QuestionParser {
   constructor() {
@@ -14,17 +14,17 @@ export class QuestionParser {
     return (await response.text()).replace(/^\uFEFF/, '');
   }
 
-  parseQuestions(content, questionTag = 'question2', idPrefix = 'law') {
+  parseQuestions(content, questionTag = 'all', idPrefix = 'quiz') {
     const wantedTag = String(questionTag).toLowerCase().replace(/[<>]/g, '');
-    if (!/^question[123]$/.test(wantedTag)) {
-      throw new Error('Допустимы только теги question1, question2 и question3.');
+    if (wantedTag !== 'all' && !/^question[123]$/.test(wantedTag)) {
+      throw new Error('Допустимы теги all, question1, question2 и question3.');
     }
 
     const blocks = [...content.matchAll(/<(question[123])>\s*([\s\S]*?)(?=<(?:question[123])>|$)/gi)];
-    const selected = blocks.filter(match => match[1].toLowerCase() === wantedTag);
     const parsed = [];
 
-    for (const [index, match] of selected.entries()) {
+    for (const [sourceIndex, match] of blocks.entries()) {
+      if (wantedTag !== 'all' && match[1].toLowerCase() !== wantedTag) continue;
       const block = match[2].trim();
       const firstTag = block.search(/<(?:variantright|variant)>/i);
       const questionText = (firstTag >= 0 ? block.slice(0, firstTag) : block)
@@ -40,8 +40,9 @@ export class QuestionParser {
       if (!questionText || !correctAnswer || uniqueVariants.length !== 5 || alternatives.length !== 4) continue;
 
       parsed.push({
-        id: idPrefix + '_q' + (index + 1),
-        sourceNumber: index + 1,
+        id: idPrefix + '_q' + (sourceIndex + 1),
+        sourceNumber: sourceIndex + 1,
+        sourceTag: match[1].toLowerCase(),
         text: questionText,
         correctAnswer,
         variants
@@ -53,44 +54,48 @@ export class QuestionParser {
     return parsed;
   }
 
-  organizeParts() {
-    const partCount = Math.ceil(this.questions.length / 26);
-    const baseSize = partCount ? Math.floor(this.questions.length / partCount) : 0;
-    const extra = partCount ? this.questions.length % partCount : 0;
-    let offset = 0;
-
+  organizeParts(batchSize = 25) {
+    if (!Number.isInteger(batchSize) || batchSize < 1) {
+      throw new RangeError('Размер блока должен быть положительным целым числом.');
+    }
+    const partCount = Math.ceil(this.questions.length / batchSize);
     this.parts = Array.from({ length: partCount }, (_, index) => {
-      const size = baseSize + (index < extra ? 1 : 0);
-      const questions = this.questions.slice(offset, offset + size).map((question, j) => ({
+      const start = index * batchSize;
+      const sourceQuestions = this.questions.slice(start, start + batchSize);
+      const questions = sourceQuestions.map((question, j) => ({
         ...question,
         id: question.id.replace(/_q\d+$/, '') + '_p' + (index + 1) + '_q' + (j + 1),
         partNumber: index + 1,
         questionNumber: j + 1
       }));
-      offset += size;
-      return { partNumber: index + 1, questions };
+      return {
+        partNumber: index + 1,
+        startNumber: sourceQuestions[0]?.sourceNumber ?? start + 1,
+        endNumber: sourceQuestions.at(-1)?.sourceNumber ?? start + questions.length,
+        questions
+      };
     });
     return this.parts;
   }
 
   validateStructure() {
     const errors = [];
-    if (!this.questions.length) errors.push('Не найдено ни одного вопроса в выбранном блоке.');
+    if (!this.questions.length) errors.push('Не найдено ни одного вопроса.');
     this.parts.forEach((part, index) => {
-      if (!part.questions.length) errors.push('Пустая часть ' + (index + 1));
+      if (!part.questions.length) errors.push('Пустой блок ' + (index + 1));
       part.questions.forEach((question, questionIndex) => {
         if (!question.text || !question.correctAnswer || question.variants.length !== 5) {
-          errors.push('Некорректный вопрос в части ' + (index + 1) + ', №' + (questionIndex + 1));
+          errors.push('Некорректный вопрос в блоке ' + (index + 1) + ', №' + (questionIndex + 1));
         }
       });
     });
     return { valid: errors.length === 0, errors };
   }
 
-  async initialize(filePath = './questions.txt', questionTag = 'question2', idPrefix = 'law') {
+  async initialize(filePath = './questions.txt', questionTag = 'all', idPrefix = 'quiz') {
     const content = await this.loadFile(filePath);
     this.parseQuestions(content, questionTag, idPrefix);
-    this.organizeParts();
+    this.organizeParts(25);
     return {
       parts: this.parts,
       totalQuestions: this.questions.length,
@@ -100,7 +105,7 @@ export class QuestionParser {
 
   getPart(number) {
     if (!Number.isInteger(number) || number < 1 || number > this.parts.length) {
-      throw new RangeError('Номер части должен быть от 1 до ' + this.parts.length);
+      throw new RangeError('Номер блока должен быть от 1 до ' + this.parts.length);
     }
     return this.parts[number - 1];
   }

@@ -8,24 +8,18 @@ const rightTags = [...raw.matchAll(/<variantright>/gi)].length;
 const alternatives = [...raw.matchAll(/<variant>/gi)].length;
 
 assert.deepEqual(counts, [100, 102, 99]);
-assert.equal(rightTags, 301, 'Должен быть один маркер правильного ответа на вопрос');
-assert.equal(alternatives, 1204, 'Должно быть четыре альтернативы на каждый вопрос');
+assert.equal(rightTags, 301);
+assert.equal(alternatives, 1204);
 
 const parser = new QuestionParser();
-let total = 0;
-for (let index = 0; index < counts.length; index++) {
-  const questions = parser.parseQuestions(raw, 'question' + (index + 1), ['finance', 'law', 'economy'][index]);
-  const parts = parser.organizeParts();
-  assert.equal(questions.length, counts[index]);
-  assert.equal(parts.length, 4);
-  total += questions.length;
-}
-assert.equal(total, 301);
+const questions = parser.parseQuestions(raw, 'all', 'quiz');
+const parts = parser.organizeParts(25);
+assert.equal(questions.length, 301);
+assert.equal(parts.length, 13);
+assert.deepEqual(parts.map(part => part.questions.length), [...Array(12).fill(25), 1]);
 
 const app = fs.readFileSync(new URL('../scripts/app.js', import.meta.url), 'utf8');
-assert.ok(app.includes('"pageTitle": "Quiz Lab — три предмета"'));
-assert.ok(app.includes('"pageTitle": "Quiz Lab — үш пән"'));
-assert.ok(app.includes('function changeSubject(subjectId)'));
-assert.ok(app.includes('subjectSelector'));
+assert.ok(app.includes('25 сұрақ'));
+assert.ok(app.includes('25 вопросов'));
 assert.ok(app.includes('301'));
-console.log('PASS: ҚАЗ/РУС интерфейсі; 100 + 102 + 99 сұрақ, дұрыс жауаптар мен балама нұсқалар тексерілді.');
+console.log('PASS: ҚАЗ/РУС интерфейсі; 301 сұрақ пәндерге бөлінбей 25-тен топтастырылды.');

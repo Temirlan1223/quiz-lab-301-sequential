@@ -3,21 +3,12 @@ import { launchConfetti, pulseElement } from './effects.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const STORAGE_KEY = 'quiz-lab-state-v2';
+const STORAGE_KEY = 'quiz-lab-301-sequential-state-v1';
 const LANGUAGE_KEY = 'quiz-lab-language-v1';
-const SUBJECT_KEY = 'quiz-lab-subject-v1';
 const THEME_KEY = 'law-quiz-theme-v1';
-
-const SUBJECTS = [
-  { id: 'finance', tag: 'question1', count: 100, title: { ru: 'Финансовая грамотность', kk: 'Қаржылық сауаттылық' } },
-  { id: 'law', tag: 'question2', count: 102, title: { ru: 'Право', kk: 'Құқық негіздері' } },
-  { id: 'economy', tag: 'question3', count: 99, title: { ru: 'Экономика', kk: 'Экономика' } }
-];
 
 const state = {
   parts: [],
-  subjects: {},
-  subject: 'finance',
   currentPart: 1,
   currentQuestion: 1,
   answers: {},
@@ -29,7 +20,6 @@ const state = {
 };
 
 const els = {
-  subjectNav: $('#subjectSelector'),
   partNav: $('#partSelector'),
   questions: $('#questionContainer'),
   loading: $('#loadingState'),
@@ -61,32 +51,30 @@ const els = {
 
 const UI_TEXT = {
   "ru": {
-    "pageTitle": "Quiz Lab — три предмета",
-    "meta": "Интерактивный тренажёр по финансовой грамотности, праву и экономике. Все 301 вопрос из исходного файла.",
-    "brand": "Тренажёр по трём предметам",
-    "intro": "Интерактивная подготовка по трём предметам",
-    "kicker": "ФИНАНСЫ · ПРАВО · ЭКОНОМИКА · QUIZ LAB",
+    "pageTitle": "Quiz Lab — 301 вопрос по 25",
+    "meta": "Единый тест-тренажёр: все 301 вопрос идут подряд в исходном порядке и переключаются блоками по 25.",
+    "brand": "Единый тест-тренажёр · 301 вопрос",
+    "intro": "Подготовка по всем вопросам исходного файла",
+    "kicker": "301 ВОПРОС · БЛОКИ ПО 25 · QUIZ LAB",
     "eyebrow": "Самостоятельная подготовка",
-    "hero": "Подготовься по трём предметам.<br>В базе 301 вопрос.",
-    "description": "Выбери предмет — финансовую грамотность, право или экономику. Все вопросы и ответы сохранены на казахском языке, как в исходном файле. Прогресс каждого предмета сохраняется отдельно.",
+    "hero": "Все вопросы в одном потоке.<br>По 25 вопросов в блоке.",
+    "description": "301 вопрос из исходного файла идут подряд в первоначальном порядке. Переключай блоки по 25 вопросов — без разделения теста по предметам. Вопросы и варианты ответов сохранены на казахском языке.",
     "statQuestions": "вопросов в базе",
-    "statParts": "предмета",
+    "statParts": "блоков по 25",
     "statVariants": "вариантов ответа",
-    "chooseSubject": "Выбери предмет",
-    "subjectDescription": "Все три блока исходного файла: финансовая грамотность, право и экономика.",
-    "choosePart": "Выбери раздел",
-    "partDescription": "Выбери одну из четырёх частей выбранного предмета.",
+    "choosePart": "Выбери блок вопросов",
+    "partDescription": "Вопросы идут одним списком в исходном порядке. Состав блока не зависит от предмета.",
     "viewTitle": "Формат прохождения",
     "viewDescription": "Выбери, как удобнее отвечать",
     "list": "Список",
     "cards": "Карточки",
     "random": "Случайный",
     "reset": "Сбросить",
-    "check": "Проверить раздел",
-    "resultTitle": "Результат раздела",
+    "check": "Проверить блок",
+    "resultTitle": "Результат блока",
     "loading": "Загружаю вопросы…",
-    "footer": "Quiz Lab · 3 предмета · Прогресс сохраняется в этом браузере",
-    "part": "Раздел",
+    "footer": "Quiz Lab · 301 вопрос · блоки по 25 · Прогресс сохраняется в этом браузере",
+    "part": "Блок",
     "questions": "вопросов",
     "answered": "отвечено",
     "completed": "завершено",
@@ -99,18 +87,17 @@ const UI_TEXT = {
     "next": "Далее →",
     "last": "Последний вопрос",
     "noAnswers": "Сначала ответь хотя бы на один вопрос.",
-    "resetConfirm": "Сбросить ответы и подсказки в этом разделе?",
-    "resetDone": "Прогресс этого раздела сброшен.",
+    "resetConfirm": "Сбросить ответы и подсказки в этом блоке?",
+    "resetDone": "Прогресс этого блока сброшен.",
     "error": "Не удалось загрузить вопросы. Проверь, что questions.txt находится рядом с index.html.",
-    "bankInfo": "В базе все 301 вопрос из исходного файла: финансы — 100, право — 102, экономика — 99.",
+    "bankInfo": "В базе 301 вопрос. Они идут подряд по исходному файлу: финансы, право, экономика — без разделения в интерфейсе.",
     "explanation": "В исходном файле этот вариант отмечен как правильный. «{answer}» соответствует формулировке вопроса: «{question}».",
     "partResult": "Правильно: {correct} из {answered} · {percent}%",
     "language": "Язык интерфейса",
-    "subjectsAria": "Выбор предмета",
-    "partsAria": "Выбор раздела теста",
+    "partsAria": "Выбор блока вопросов",
     "cardNavAria": "Навигация по вопросам",
     "top": "Наверх",
-    "quizProgress": "Прогресс теста",
+    "quizProgress": "Прогресс текущего блока",
     "mode": "Режим прохождения",
     "viewMode": "Режим отображения вопросов",
     "light": "Включить светлую тему",
@@ -118,32 +105,30 @@ const UI_TEXT = {
     "introAria": "Quiz Lab — запуск сайта"
   },
   "kk": {
-    "pageTitle": "Quiz Lab — үш пән",
-    "meta": "Қаржылық сауаттылық, құқық және экономика бойынша интерактивті тест. Бастапқы файлдағы 301 сұрақтың барлығы енгізілген.",
-    "brand": "Үш пән бойынша тест-тренажер",
-    "intro": "Үш пән бойынша интерактивті дайындық",
-    "kicker": "ҚАРЖЫ · ҚҰҚЫҚ · ЭКОНОМИКА · QUIZ LAB",
+    "pageTitle": "Quiz Lab — 301 сұрақ, 25-тен",
+    "meta": "Бірыңғай тест: барлық 301 сұрақ бастапқы ретімен берілген және 25 сұрақтан блоктарға бөлінген.",
+    "brand": "Бірыңғай тест-тренажер · 301 сұрақ",
+    "intro": "Бастапқы файлдағы барлық сұрақтарға дайындық",
+    "kicker": "301 СҰРАҚ · 25-ТЕН БЛОК · QUIZ LAB",
     "eyebrow": "Өздігінен дайындалу",
-    "hero": "Үш пән бойынша дайындал.<br>Базада 301 сұрақ бар.",
-    "description": "Пәнді таңда: қаржылық сауаттылық, құқық немесе экономика. Барлық сұрақтар мен жауаптар бастапқы файлдағы қазақша мәтінінде сақталған. Әр пәннің прогресі бөлек сақталады.",
+    "hero": "Барлық сұрақ бір тізімде.<br>Әр блокта 25 сұрақ.",
+    "description": "Бастапқы файлдағы 301 сұрақ бастапқы ретімен бірінен кейін бірі беріледі. 25 сұрақтан тұратын блоктарды ауыстыр — тест пәндерге бөлінбейді. Сұрақтар мен жауап нұсқалары қазақ тіліндегі түпнұсқада сақталған.",
     "statQuestions": "Базадағы сұрақтар",
-    "statParts": "пән",
+    "statParts": "25 сұрақтан блок",
     "statVariants": "Жауап нұсқалары",
-    "chooseSubject": "Пәнді таңда",
-    "subjectDescription": "Бастапқы файлдағы үш бөлімнің барлығы: қаржылық сауаттылық, құқық және экономика.",
-    "choosePart": "Бөлімді таңда",
-    "partDescription": "Таңдалған пәннің төрт бөлімінің бірін таңда.",
+    "choosePart": "Сұрақтар блогын таңда",
+    "partDescription": "Сұрақтар бастапқы ретімен бір тізімде орналасқан. Блоктар пәндер бойынша бөлінбейді.",
     "viewTitle": "Өту форматы",
     "viewDescription": "Жауап беруге ыңғайлы тәсілді таңда",
     "list": "Тізім",
     "cards": "Карточкалар",
     "random": "Кездейсоқ",
     "reset": "Тазарту",
-    "check": "Бөлімді тексеру",
-    "resultTitle": "Бөлім нәтижесі",
+    "check": "Блокты тексеру",
+    "resultTitle": "Блок нәтижесі",
     "loading": "Сұрақтар жүктелуде…",
-    "footer": "Quiz Lab · 3 пән · Прогресс осы браузерде сақталады",
-    "part": "Бөлім",
+    "footer": "Quiz Lab · 301 сұрақ · 25-тен блок · Прогресс осы браузерде сақталады",
+    "part": "Блок",
     "questions": "сұрақ",
     "answered": "жауап берілді",
     "completed": "аяқталды",
@@ -156,18 +141,17 @@ const UI_TEXT = {
     "next": "Келесі →",
     "last": "Соңғы сұрақ",
     "noAnswers": "Алдымен кемінде бір сұраққа жауап бер.",
-    "resetConfirm": "Осы бөлімдегі жауаптар мен көмектерді тазарту керек пе?",
-    "resetDone": "Осы бөлімнің прогресі тазартылды.",
+    "resetConfirm": "Осы блоктағы жауаптар мен көмектерді тазарту керек пе?",
+    "resetDone": "Осы блоктың прогресі тазартылды.",
     "error": "Сұрақтарды жүктеу мүмкін болмады. questions.txt файлы index.html жанында тұрғанын тексер.",
-    "bankInfo": "Базада бастапқы файлдағы 301 сұрақтың барлығы бар: қаржы — 100, құқық — 102, экономика — 99.",
+    "bankInfo": "Базада 301 сұрақ бар. Олар бастапқы файлдағы ретімен берілген: қаржы, құқық, экономика — интерфейсте пәндерге бөлінбейді.",
     "explanation": "Бастапқы файлда осы нұсқа дұрыс деп белгіленген. «{answer}» жауабы «{question}» сұрағына сәйкес келеді.",
     "partResult": "Дұрыс: {correct} / {answered} · {percent}%",
     "language": "Интерфейс тілі",
-    "subjectsAria": "Пәнді таңдау",
-    "partsAria": "Тест бөлімін таңдау",
+    "partsAria": "Сұрақтар блогын таңдау",
     "cardNavAria": "Сұрақтар арасында өту",
     "top": "Жоғарыға",
-    "quizProgress": "Тест прогресі",
+    "quizProgress": "Ағымдағы блок прогресі",
     "mode": "Өту режимі",
     "viewMode": "Сұрақтарды көрсету режимі",
     "light": "Жарық тақырыпты қосу",
@@ -214,10 +198,8 @@ function updateStaticLanguage() {
   $('.hero p').textContent = text.description;
   const stats = $$('.hero-stats .stat');
   if (stats[0]) { stats[0].querySelector('strong').textContent = '301'; stats[0].querySelector('span').textContent = text.statQuestions; }
-  if (stats[1]) { stats[1].querySelector('strong').textContent = '3'; stats[1].querySelector('span').textContent = text.statParts; }
+  if (stats[1]) { stats[1].querySelector('strong').textContent = '13'; stats[1].querySelector('span').textContent = text.statParts; }
   if (stats[2]) { stats[2].querySelector('strong').textContent = '5'; stats[2].querySelector('span').textContent = text.statVariants; }
-  $('#subjectHeading').textContent = text.chooseSubject;
-  $('#subjectDescription').textContent = text.subjectDescription;
   $('#partHeading').textContent = text.choosePart;
   $('#partDescription').textContent = text.partDescription;
   $('.view-switch-copy strong').textContent = text.viewTitle;
@@ -230,16 +212,15 @@ function updateStaticLanguage() {
   els.result.querySelector('strong').textContent = text.resultTitle;
   els.loading.querySelector('p').textContent = text.loading;
   $('.app-shell > .footer-note').textContent = text.footer;
-  $('.intro-title').innerHTML = 'LAW <span>QUIZ LAB</span>';
+  $('.intro-title').innerHTML = 'QUIZ <span>LAB</span>';
   $('.intro-subtitle').textContent = text.intro;
   $('.intro-kicker').textContent = text.kicker;
   $('.intro-footer span:first-child').textContent = text.eyebrow.toLocaleUpperCase();
   $('.intro-screen').setAttribute('aria-label', text.introAria);
-  $('.brand-copy strong').textContent = 'LAW · QUIZ LAB';
-  $('.brand-mark').textContent = 'LAW';
+  $('.brand-copy strong').textContent = 'QUIZ · LAB';
+  $('.brand-mark').textContent = 'QL';
   $('.language-switch').setAttribute('aria-label', text.language);
   els.top.setAttribute('aria-label', text.top);
-  els.subjectNav.setAttribute('aria-label', text.subjectsAria);
   els.partNav.setAttribute('aria-label', text.partsAria);
   els.cardNavigation.setAttribute('aria-label', text.cardNavAria);
   $('.quiz-toolbar').setAttribute('aria-label', text.quizProgress);
@@ -299,47 +280,6 @@ function initTheme() {
   setTheme(theme === 'light' ? 'light' : 'dark');
 }
 
-function savedAnswersFor(subjectId) {
-  if (subjectId === state.subject) return state.answers;
-  try {
-    const saved = JSON.parse(localStorage.getItem(saveKey(subjectId)) || '{}');
-    return saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
-  } catch { return {}; }
-}
-
-function renderSubjectButtons() {
-  els.subjectNav.replaceChildren();
-  SUBJECTS.forEach(subject => {
-    const button = document.createElement('button');
-    button.className = 'part-btn subject-btn';
-    button.type = 'button';
-    button.dataset.subject = subject.id;
-    const label = document.createElement('span');
-    label.className = 'part-label';
-    label.textContent = subject.title[state.language];
-    const meta = document.createElement('span');
-    meta.className = 'part-meta';
-    button.append(label, meta);
-    els.subjectNav.append(button);
-  });
-  updateSubjectButtons();
-}
-
-function updateSubjectButtons() {
-  if (!state.subjects || !Object.keys(state.subjects).length) return;
-  $$('.subject-btn', els.subjectNav).forEach(button => {
-    const subjectId = button.dataset.subject;
-    const subject = SUBJECTS.find(item => item.id === subjectId);
-    const subjectData = state.subjects[subjectId];
-    if (!subject || !subjectData) return;
-    const answers = savedAnswersFor(subjectId);
-    const questions = subjectData.parts.flatMap(part => part.questions);
-    const done = questions.filter(question => answers[question.id] !== undefined).length;
-    $('.part-meta', button).textContent = done + '/' + subject.count + ' ' + t('answered');
-    button.classList.toggle('active', subjectId === state.subject);
-    button.classList.toggle('complete', done === subject.count);
-  });
-}
 function renderParts() {
   els.partNav.replaceChildren();
   state.parts.forEach(part => {
@@ -347,7 +287,7 @@ function renderParts() {
     button.className = 'part-btn';
     button.type = 'button';
     button.dataset.part = part.partNumber;
-    button.innerHTML = `<span class="part-label">${t('part')} ${part.partNumber}</span><span class="part-meta"></span>`;
+    button.innerHTML = `<span class="part-label">${t('part')} ${part.partNumber} · ${part.startNumber}–${part.endNumber}</span><span class="part-meta"></span>`;
     els.partNav.append(button);
   });
   updatePartButtons();
@@ -406,7 +346,7 @@ function createQuestionCard(question) {
   header.className = 'question-header';
   const number = document.createElement('span');
   number.className = 'question-number';
-  number.textContent = `${t('question')} ${String(question.questionNumber).padStart(2, '0')}`;
+  number.textContent = `${t('question')} ${String(question.sourceNumber).padStart(3, '0')}`;
 
   const hint = document.createElement('button');
   hint.className = 'hint-btn';
@@ -467,7 +407,8 @@ function updateCardNavigation() {
   if (!part || state.viewMode !== 'cards') return;
   const total = part.questions.length;
   const done = part.questions.filter(q => state.answers[q.id] !== undefined).length;
-  els.cardPosition.textContent = `${state.currentQuestion} / ${total}`;
+  const currentQuestion = part.questions[state.currentQuestion - 1];
+  els.cardPosition.textContent = `${currentQuestion?.sourceNumber ?? part.startNumber} / 301`;
   els.cardAnswered.textContent = `${done} ${t('answered')}`;
   els.prevQuestion.disabled = state.currentQuestion <= 1;
   els.nextQuestion.disabled = state.currentQuestion >= total;
@@ -484,7 +425,6 @@ function updateProgress() {
   els.progress.style.width = `${total ? answered / total * 100 : 0}%`;
   els.progressText.textContent = `${Math.round(total ? answered / total * 100 : 0)}% ${t('completed')}`;
   updatePartButtons();
-  updateSubjectButtons();
   updateCardNavigation();
 }
 
@@ -503,7 +443,7 @@ function renderQuestions() {
   els.questions.classList.remove('part-enter');
   requestAnimationFrame(() => els.questions.classList.add('part-enter'));
   els.questions.classList.toggle('card-view', state.viewMode === 'cards');
-  els.counter.textContent = `${t('question')} ${state.currentQuestion} / ${part.questions.length}`;
+  els.counter.textContent = `${t('question')} ${part.questions[state.currentQuestion - 1]?.sourceNumber ?? part.startNumber} / 301`;
   els.cardNavigation.hidden = state.viewMode !== 'cards';
   updateCardNavigation();
   els.result.classList.remove('visible');
@@ -516,7 +456,7 @@ function renderQuestions() {
       const next = Number(visible.target.dataset.questionNumber);
       if (next !== state.currentQuestion) {
         state.currentQuestion = next;
-        els.counter.textContent = `${t('question')} ${next} / ${part.questions.length}`;
+        els.counter.textContent = `${t('question')} ${part.questions[next - 1]?.sourceNumber ?? part.startNumber} / 301`;
         saveState();
       }
     }, { root: null, rootMargin: '-15% 0px -65% 0px', threshold: [0, .2, .5] });
@@ -622,10 +562,6 @@ function showToast(message) {
 }
 
 function bindEvents() {
-  els.subjectNav.addEventListener('click', event => {
-    const button = event.target.closest('[data-subject]');
-    if (button) changeSubject(button.dataset.subject);
-  });
   els.partNav.addEventListener('click', event => {
     const button = event.target.closest('[data-part]');
     if (button) selectPart(Number(button.dataset.part));
@@ -664,30 +600,12 @@ function bindEvents() {
   els.top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
-function changeSubject(subjectId) {
-  if (!state.subjects[subjectId] || subjectId === state.subject) return;
-  saveState();
-  state.subject = subjectId;
-  try { localStorage.setItem(SUBJECT_KEY, subjectId); } catch {}
-  loadSavedState();
-  state.parts = state.subjects[state.subject].parts;
-  state.currentPart = Math.max(1, Math.min(state.parts.length, state.currentPart));
-  state.currentQuestion = Math.max(1, Math.min(state.parts[state.currentPart - 1].questions.length, state.currentQuestion));
-  renderSubjectButtons();
-  renderParts();
-  renderQuestions();
-  updateBankInfo();
-  saveState();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 function changeLanguage(language) {
   if (!['kk', 'ru'].includes(language) || language === state.language) return;
   saveState();
   state.language = language;
   try { localStorage.setItem(LANGUAGE_KEY, language); } catch {}
   updateStaticLanguage();
-  renderSubjectButtons();
   renderParts();
   renderQuestions();
   updateBankInfo();
@@ -699,38 +617,22 @@ function updateBankInfo() {
 
 async function init() {
   try { state.language = localStorage.getItem(LANGUAGE_KEY) === 'kk' ? 'kk' : 'ru'; } catch { state.language = 'ru'; }
-  try {
-    const savedSubject = localStorage.getItem(SUBJECT_KEY);
-    state.subject = SUBJECTS.some(subject => subject.id === savedSubject) ? savedSubject : 'finance';
-  } catch { state.subject = 'finance'; }
   els.top.innerHTML = icon('arrow');
   initTheme();
   bindEvents();
   updateStaticLanguage();
-
   try {
-    const parser = new QuestionParser();
-    const source = await parser.loadFile('./questions.txt');
-    let totalQuestions = 0;
-    for (const subject of SUBJECTS) {
-      const questions = parser.parseQuestions(source, subject.tag, subject.id);
-      const parts = parser.organizeParts();
-      const validation = parser.validateStructure();
-      if (validation.errors.length || questions.length !== subject.count || parts.length !== 4) {
-        throw new Error(validation.errors.join('; ') || 'Не прошла проверка предмета: ' + subject.id);
-      }
-      state.subjects[subject.id] = { parts, totalQuestions: questions.length };
-      totalQuestions += questions.length;
+    const data = await new QuestionParser().initialize('./questions.txt', 'all', 'quiz');
+    state.parts = data.parts;
+    if (data.validation.errors.length || data.totalQuestions !== 301 || data.parts.length !== 13) {
+      throw new Error(data.validation.errors.join('; ') || 'Ожидалось 301 вопрос и 13 блоков по 25.');
     }
-    if (totalQuestions !== 301) throw new Error('Ожидалось 301 вопрос, найдено: ' + totalQuestions);
     loadSavedState();
-    state.parts = state.subjects[state.subject].parts;
     state.currentPart = Math.max(1, Math.min(state.parts.length, state.currentPart));
     state.currentQuestion = Math.max(1, Math.min(state.parts[state.currentPart - 1].questions.length, state.currentQuestion));
     els.loading.hidden = true;
     els.total.textContent = '301';
     updateStaticLanguage();
-    renderSubjectButtons();
     renderParts();
     renderQuestions();
     updateBankInfo();

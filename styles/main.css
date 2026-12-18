@@ -165,3 +165,10 @@ button:focus-visible, input:focus-visible + .option-marker { outline: 3px solid 
   .subject-selector .subject-btn { min-height: 72px; }
   .subject-selector .subject-btn .part-label { font-size: 13px; }
 }
+
+
+/* Sequential global navigation: 13 batches, 25 questions per batch. */
+.part-selector { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.part-btn .part-label { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .part-selector { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .part-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
